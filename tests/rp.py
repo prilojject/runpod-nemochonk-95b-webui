@@ -11,8 +11,8 @@ if cmd == "balance":
     print(json.dumps(gql("query{myself{clientBalance currentSpendPerHr pods{id name desiredStatus costPerHr} networkVolumes{id name}}}")["data"]["myself"]))
 elif cmd == "deploy":
     gpu = sys.argv[2]; cloud = sys.argv[3] if len(sys.argv) > 3 else "COMMUNITY"
-    inp = {"cloudType": cloud, "gpuCount": 1, "gpuTypeId": gpu, "name": "qwen4-webui-test",
-           "imageName": os.environ.get("IMAGE", "ghcr.io/prilojject/runpod-qwen4-webui:latest"), "containerDiskInGb": 30,
+    inp = {"cloudType": cloud, "gpuCount": 1, "gpuTypeId": gpu, "name": "nemochonk-95b-webui-test",
+           "imageName": os.environ.get("IMAGE", "ghcr.io/prilojject/runpod-nemochonk-95b-webui:latest"), "containerDiskInGb": 30,
            "volumeInGb": 60, "volumeMountPath": "/workspace", "ports": "8080/http,8000/http,22/tcp",
            "minVcpuCount": 2, "minMemoryInGb": 15,
            "env": [{"key": "CTX_SIZE", "value": "65536"}]}

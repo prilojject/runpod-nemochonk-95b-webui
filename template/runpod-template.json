@@ -1,0 +1,44 @@
+{
+  "id": "w23uslny65",
+  "name": "NemoChonk-Nano-95B-A7B Uncensored Chat (llama.cpp + Open WebUI)",
+  "imageName": "ghcr.io/prilojject/runpod-nemochonk-95b-webui:latest",
+  "isPublic": true,
+  "isServerless": false,
+  "containerDiskInGb": 30,
+  "volumeInGb": 60,
+  "volumeMountPath": "/workspace",
+  "ports": "8080/http,8000/http,22/tcp",
+  "dockerArgs": "",
+  "env": [
+    {
+      "key": "MODEL_REPO",
+      "value": "AtomicChat/NemoChonk-Nano-95B-A7B-Uncensored-GGUF"
+    },
+    {
+      "key": "MODEL_REVISION",
+      "value": "main"
+    },
+    {
+      "key": "MODEL_INCLUDE",
+      "value": "*Uncensored-IQ2_M/*.gguf"
+    },
+    {
+      "key": "CTX_SIZE",
+      "value": "65536"
+    },
+    {
+      "key": "PARALLEL",
+      "value": "2"
+    },
+    {
+      "key": "REASONING_EFFORT",
+      "value": "low"
+    },
+    {
+      "key": "LLAMA_API_KEY",
+      "value": ""
+    }
+  ],
+  "readme": "# NemoChonk-Nano-95B-A7B Uncensored \u2014 llama.cpp + Open WebUI (RunPod Pod template)\n\n\n**[\u25b6 Deploy on RunPod](https://console.runpod.io/deploy?template=w23uslny65)** \u00b7 template `w23uslny65` \u00b7 public Pod template\n\nZero-config private chat: deploy the template, wait for the model to download, open the chat. Nothing to configure.\n\n## What you get\n\n- **A private chat in the browser.** Open WebUI is pre-wired to NemoChonk-Nano-95B-A7B Uncensored; sign up (the first account becomes admin) and start chatting.\n- **An OpenAI-compatible API** on port 8000 for scripts, SillyTavern, n8n, Continue, etc.\n- **64k context per chat, 2 parallel chats**, all layers on the GPU. The model's reasoning is returned separately (`reasoning_content`), so the chat shows the final answer.\n- **Measured on 1x RTX 6000 Ada 48 GB (2026-12-28):** ~110\u2013112 tok/s generation; a 17.5k-token prompt is read at ~3,800 tok/s and summarized correctly. First boot (image pull + 34.7 GB download + load) took ~8 min from pod rental on our test host (slower hosts take longer).\n- Needs one **48 GB GPU** (RTX A6000, A40, L40S, RTX 6000 Ada) or bigger.\n\n- **Model:** [AtomicChat/NemoChonk-Nano-95B-A7B-Uncensored-GGUF](https://huggingface.co/AtomicChat/NemoChonk-Nano-95B-A7B-Uncensored-GGUF) (`IQ2_M`, 34.71 GB, imatrix). Mistral 5 Nano Preview, 95.2B total / 6.7B active MoE, uncensored refusal-direction edit by AtomicChat. License: Mistral 5 Ecosystem Open-Weight License.\n- **Inference:** [llama.cpp](https://github.com/ggml-org/llama.cpp) `llama-server` b13728 (CUDA, all layers on GPU, flash attention, official NemoChonk chat template, reasoning effort `low` by default).\n- **UI:** [Open WebUI](https://github.com/open-webui/open-webui) 0.14, pre-wired to the local model.\n- **Image:** `ghcr.io/prilojject/runpod-nemochonk-95b-webui:latest` (built by GitHub Actions from this repo).\n\n## Quick start on RunPod\n\n**Deploy:** https://console.runpod.io/deploy?template=w23uslny65\n\n1. Deploy the template on a **48 GB GPU** (RTX A6000, A40, L40S, RTX 6000 Ada) or bigger.\n2. Open **Connect \u2192 HTTP 8080**. The chat UI loads immediately; the model appears in the model list after the first-boot download (~35 GB, usually 5\u201315 min) and load. Restarts reuse the files in `/workspace`.\n3. The first account you create becomes the **admin**. Sign up right away \u2014 later sign-ups need admin approval.\n\nOpenAI-compatible API (for scripts, SillyTavern, n8n, etc.): **HTTP 8000**, `https://<POD_ID>-8000.proxy.runpod.net/v1`, model name `nemochonk-nano-95b-a7b-uncensored`. Set `LLAMA_API_KEY` to protect it.\n\n```bash\ncurl https://<POD_ID>-8000.proxy.runpod.net/v1/chat/completions \\\n  -H 'Content-Type: application/json' \\\n  -d '{\"model\":\"nemochonk-nano-95b-a7b-uncensored\",\"messages\":[{\"role\":\"user\",\"content\":\"Hello!\"}],\"reasoning_effort\":\"low\"}'\n```\n\nSame call from Python (OpenAI SDK):\n\n```python\nfrom openai import OpenAI\nclient = OpenAI(base_url=\"https://<POD_ID>-8000.proxy.runpod.net/v1\", api_key=\"none\")  # or LLAMA_API_KEY\nfor chunk in client.chat.completions.create(\n    model=\"nemochonk-nano-95b-a7b-uncensored\",\n    messages=[{\"role\": \"user\", \"content\": \"Write a short story about a lighthouse keeper.\"}],\n    extra_body={\"reasoning_effort\": \"low\"},\n    stream=True,\n):\n    print(chunk.choices[0].delta.content or \"\", end=\"\")\n```\n\nProgress and logs: `/workspace/logs/status.txt`, `download.log`, `llama-server.log`, `open-webui.log` (web terminal or SSH).\n\n## Environment variables\n\n| Variable | Default | Meaning |\n|---|---|---|\n| `MODEL_REPO` | `AtomicChat/NemoChonk-Nano-95B-A7B-Uncensored-GGUF` | Any Hugging Face GGUF repo |\n| `MODEL_REVISION` | `main` | Branch / tag / commit |\n| `MODEL_INCLUDE` | `*Uncensored-IQ2_M/*.gguf` | Glob of the GGUF file(s). Other quants: `*Uncensored-IQ2_XXS/*.gguf` (29 GB), `*Uncensored-Q3_K_M/*.gguf` (47.6 GB, needs ~60 GB+ VRAM or partial offload), `*Uncensored-MXFP4_MOE/*.gguf` (53.4 GB, 80 GB GPU), `*Uncensored-Q4_K_M/*.gguf` (59 GB, 80 GB GPU) |\n| `MODEL_FILE` | empty | Exact file path inside the repo (or glob); overrides `MODEL_INCLUDE` when set |\n| `MMPROJ_FILE` | empty | `mmproj-NemoChonk-Nano-95B-A7B-Preview-BF16.gguf` to enable image input (adds ~3.4 GB; experimental, not enabled in the tested default) |\n| `CTX_SIZE` | `65536` | Context per chat slot |\n| `PARALLEL` | `2` | Concurrent requests (slots) |\n| `REASONING_EFFORT` | `low` | `low`, `high` or `max`; empty = template default. Can be overridden per request with `reasoning_effort` |\n| `CHAT_TEMPLATE_FILE` | `/opt/templates/mistralai-NemoChonk.jinja` | Official NemoChonk template; set empty to use the template embedded in the GGUF |\n| `LLAMA_API_KEY` | empty | Bearer key for port 8000 (Open WebUI is wired automatically) |\n| `SAMPLING_ARGS` | `--temp 1.0 --top-p 1.0 --min-p 0.005` | Default sampling recommended by unsloth for this model |\n| `LLAMA_EXTRA_ARGS` | empty | Extra `llama-server` flags |\n| `HF_TOKEN` | empty | Only needed for gated/private repos |\n| `WEBUI_AUTH` | Open WebUI default (on) | `False` = single-user mode without login (only for private use!) |\n\n## Notes\n\n- Reasoning model: it thinks before answering. On some open-ended creative prompts (e.g. \"write a 250-word story\") it can keep reasoning until `max_tokens` and return empty `content`; raise `max_tokens` or rephrase. Short and factual prompts answered normally in our test.\n- Uncensored model: you are responsible for how you use it and for complying with laws and the RunPod terms of service.\n- Storage: put `/workspace` on the pod volume (template default 60 GB) so the model is downloaded only once.\n- Build: `.github/workflows/build.yml` builds the image on GitHub Actions (no GPU needed).\n\nLicense: MIT (this repo). Model and software keep their own licenses.\n\nSource and issues: https://github.com/prilojject/runpod-nemochonk-95b-webui\n",
+  "category": "NVIDIA"
+}
